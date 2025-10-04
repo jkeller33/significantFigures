@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Significant Figures Challenge</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+            color: white;
+            display: flex;
+        }
+        
+        .game-container {
+            max-width: 800px;
+            margin: 0 auto;
+            flex: 1;
+        }
+        
+        .rules-sidebar {
+            width: 300px;
+            background: rgba(0,0,0,0.3);
+            padding: 20px;
+            border-radius: 10px;
+            margin-right: 20px;
+            text-align: left;
+        }
+        
+        .rules-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        
+        .rule {
+            font-size: 14px;
+            margin-bottom: 10px;
+            line-height: 1.4;
+        }
+        
+        .score {
+            font-size: 24px;
+            margin-bottom: 20px;
+        }
+        
+        .wrong-counter {
+            font-size: 24px;
+            color: #ff0000;
+            margin-bottom: 10px;
+        }
+        
+        .number-display {
+            font-size: 72px;
+            font-weight: bold;
+            margin: 30px 0;
+            background: rgba(255,255,255,0.2);
+            padding: 20px;
+            border-radius: 15px;
+        }
+        
+        .question {
+            font-size: 24px;
+            margin-bottom: 30px;
+        }
+        
+        .input-section {
+            margin-bottom: 30px;
+        }
+        
+        .answer-input {
+            font-size: 24px;
+            padding: 10px;
+            border: 2px solid white;
+            border-radius: 8px;
+            width: 100px;
+            text-align: center;
+            margin-right: 10px;
+            -moz-appearance: textfield;
+        }
+        
+        .answer-input::-webkit-outer-spin-button,
+        .answer-input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        
+        .submit-btn {
+            font-size: 20px;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            background: #4CAF50;
+            color: white;
+            cursor: pointer;
+        }
+        
+        .character {
+            width: 200px;
+            height: 300px;
+            margin: 20px auto;
+            position: relative;
+        }
+        
+        .restart-btn {
+            font-size: 18px;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            background: #FF9800;
+            color: white;
+            cursor: pointer;
+            display: none;
+            margin: 20px auto;
+        }
+        
+        .correct-popup {
+            font-size: 48px;
+            color: #00ff00;
+            font-weight: bold;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            display: none;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+        
+        .win-popup {
+            font-size: 48px;
+            color: #ffd700;
+            font-weight: bold;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            display: none;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+        
+        .wrong-popup {
+            font-size: 48px;
+            color: #ff0000;
+            font-weight: bold;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            display: none;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+    </style>
+</head>
+<body>
+    <div class="rules-sidebar">
+        <div class="rules-title">Significant Figures Rules</div>
+        <div class="rule">1. All non-zero digits are significant</div>
+        <div class="rule">2. Zeros between non-zero digits are significant</div>
+        <div class="rule">3. Leading zeros are NOT significant</div>
+        <div class="rule">4. Trailing zeros are significant only if a decimal point is present</div>
+        <div class="rule">5. Trailing zeros without a decimal point are NOT significant</div>
+    </div>
+    
+    <div class="game-container">
+        <div class="score">Score: <span id="score">0</span></div>
+        <div class="wrong-counter">Wrong Answers: <span id="wrongCount">0</span></div>
+        
+        <div class="number-display" id="number">0.0076</div>
+        
+        <div class="question">How many significant figures?</div>
+        
+        <div class="input-section">
+            <input type="number" class="answer-input" id="answerInput" min="1" max="8" placeholder="?">
+            <button class="submit-btn" onclick="submitAnswer()">Submit</button>
+        </div>
+        
+        <canvas class="character" id="character" width="200" height="300"></canvas>
+        
+        <div class="correct-popup" id="correctPopup">CORRECT!!</div>
+        <div class="wrong-popup" id="wrongPopup">WRONG</div>
+        <div class="win-popup" id="winPopup">YOU WIN!!!</div>
+        
+        <button class="restart-btn" id="restartBtn" onclick="restartGame()">Restart Game</button>
+    </div>
+
+    <script>
+        let score = 0;
+        let wrongAnswers = 0;
+        let currentAnswer = 0;
+        let happinessLevel = 0;
+        
+        const canvas = document.getElementById('character');
+        const ctx = canvas.getContext('2d');
+        
+        const numbers = [
+            {num: "0.0076", sig: 2},
+            {num: "1.200", sig: 4},
+            {num: "0.00450", sig: 3},
+            {num: "1200", sig: 2},
+            {num: "1200.", sig: 4},
+            {num: "0.0100", sig: 3},
+            {num: "5.00", sig: 3},
+            {num: "0.500", sig: 3},
+            {num: "1000", sig: 1},
+            {num: "1000.", sig: 4},
+            {num: "0.0020", sig: 2},
+            {num: "3.14159", sig: 6},
+            {num: "0.00001", sig: 1},
+            {num: "2.000", sig: 4},
+            {num: "100", sig: 1}
+        ];
+        
+        function drawCharacter(sadnessLevel = 0, happinessLevel = 0, showTears = false) {
+            ctx.clearRect(0, 0, 200, 300);
+            
+            // Head
+            ctx.fillStyle = '#ffdbac';
+            ctx.beginPath();
+            ctx.arc(100, 60, 40, 0, 2 * Math.PI);
+            ctx.fill();
+            
+            // Eyes - droopy with sadness, bright with happiness
+            ctx.fillStyle = 'black';
+            if (sadnessLevel > 0) {
+                ctx.beginPath();
+                ctx.ellipse(85, 50 + sadnessLevel, 3, 2 - sadnessLevel * 0.3, 0, 0, 2 * Math.PI);
+                ctx.ellipse(115, 50 + sadnessLevel, 3, 2 - sadnessLevel * 0.3, 0, 0, 2 * Math.PI);
+                ctx.fill();
+            } else if (happinessLevel > 0) {
+                ctx.beginPath();
+                ctx.arc(85, 48 - happinessLevel, 3 + happinessLevel * 0.5, 0, 2 * Math.PI);
+                ctx.arc(115, 48 - happinessLevel, 3 + happinessLevel * 0.5, 0, 2 * Math.PI);
+                ctx.fill();
+            } else {
+                ctx.beginPath();
+                ctx.arc(85, 50, 3, 0, 2 * Math.PI);
+                ctx.arc(115, 50, 3, 0, 2 * Math.PI);
+                ctx.fill();
+            }
+            
+            // Tears
+            if (showTears) {
+                ctx.fillStyle = '#87CEEB';
+                for (let i = 0; i < 6; i++) {
+                    ctx.beginPath();
+                    ctx.arc(82 + i * 7, 58 + i * 15, 2, 0, 2 * Math.PI);
+                    ctx.arc(118 - i * 7, 58 + i * 15, 2, 0, 2 * Math.PI);
+                    ctx.fill();
+                }
+            }
+            
+            // Mouth - sad, neutral, or happy
+            if (happinessLevel > 0) {
+                ctx.strokeStyle = 'green';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                const smileRadius = 12 + happinessLevel * 2;
+                ctx.arc(100, 65 - happinessLevel, smileRadius, 0, Math.PI, false);
+                ctx.stroke();
+            } else if (sadnessLevel > 0) {
+                ctx.strokeStyle = 'red';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                const frown = 75 + sadnessLevel * 2;
+                const radius = 12 + sadnessLevel * 2;
+                ctx.arc(100, frown, radius, 0, Math.PI, true);
+                ctx.stroke();
+            } else {
+                ctx.strokeStyle = 'black';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(88, 70);
+                ctx.lineTo(112, 70);
+                ctx.stroke();
+            }
+            
+            // Body
+            ctx.fillStyle = '#4CAF50';
+            ctx.fillRect(80, 100, 40, 80);
+            
+            // Arms - droop with sadness, raise with happiness
+            ctx.fillStyle = '#ffdbac';
+            if (sadnessLevel > 0) {
+                ctx.fillRect(50, 110 + sadnessLevel * 3, 30, 15);
+                ctx.fillRect(120, 110 + sadnessLevel * 3, 30, 15);
+            } else if (happinessLevel > 0) {
+                ctx.fillRect(50, 110 - happinessLevel * 2, 30, 15);
+                ctx.fillRect(120, 110 - happinessLevel * 2, 30, 15);
+            } else {
+                ctx.fillRect(50, 110, 30, 15);
+                ctx.fillRect(120, 110, 30, 15);
+            }
+            
+            // Legs
+            ctx.fillStyle = '#2196F3';
+            ctx.fillRect(85, 180, 15, 60);
+            ctx.fillRect(100, 180, 15, 60);
+        }
+        
+        function newQuestion() {
+            const question = numbers[Math.floor(Math.random() * numbers.length)];
+            document.getElementById('number').textContent = question.num;
+            currentAnswer = question.sig;
+            document.getElementById('answerInput').value = '';
+        }
+        
+        function submitAnswer() {
+            const input = document.getElementById('answerInput');
+            const answer = parseInt(input.value);
+            
+            if (answer >= 1 && answer <= 8) {
+                checkAnswer(answer);
+            }
+        }
+        
+        function checkAnswer(selected) {
+            if (selected === currentAnswer) {
+                score++;
+                happinessLevel = Math.min(happinessLevel + 0.5, 3);
+                
+                if (score >= 10) {
+                    drawCharacter(0, 3);
+                    document.getElementById('winPopup').style.display = 'block';
+                    document.getElementById('restartBtn').style.display = 'block';
+                    return;
+                }
+                
+                drawCharacter(0, happinessLevel);
+                document.getElementById('correctPopup').style.display = 'block';
+                
+                setTimeout(() => {
+                    document.getElementById('correctPopup').style.display = 'none';
+                    newQuestion();
+                }, 1000);
+            } else {
+                score--;
+                wrongAnswers++;
+                happinessLevel = Math.max(happinessLevel - 1, 0);
+                document.getElementById('wrongCount').textContent = wrongAnswers;
+                
+                document.getElementById('wrongPopup').style.display = 'block';
+                
+                setTimeout(() => {
+                    document.getElementById('wrongPopup').style.display = 'none';
+                    
+                    if (wrongAnswers >= 5) {
+                        drawCharacter(5, 0, true);
+                        setTimeout(() => {
+                            restartGame();
+                        }, 5000);
+                    } else {
+                        drawCharacter(wrongAnswers, 0);
+                        newQuestion();
+                    }
+                }, 1000);
+            }
+            
+            document.getElementById('score').textContent = score;
+        }
+        
+        function restartGame() {
+            score = 0;
+            wrongAnswers = 0;
+            happinessLevel = 0;
+            document.getElementById('score').textContent = score;
+            document.getElementById('wrongCount').textContent = wrongAnswers;
+            document.getElementById('winPopup').style.display = 'none';
+            document.getElementById('restartBtn').style.display = 'none';
+            drawCharacter();
+            newQuestion();
+        }
+        
+        // Initialize game
+        drawCharacter();
+        newQuestion();
+    </script>
+</body>
+</html>
